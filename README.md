@@ -1,0 +1,35 @@
+# 随机大转盘
+
+一个基于 Next.js、React 和 TypeScript 的随机大转盘应用。适合抽签、分组、课堂互动和活动现场使用。
+
+## 功能
+
+- 自定义转盘选项和权重
+- 支持预设方案与随机抽取
+- 可通过 URL 分享转盘配置
+- 响应式界面，支持桌面端和移动端
+- 使用浏览器原生能力播放交互音效
+
+## 本地运行
+
+```bash
+npm install
+npm run dev
+```
+
+打开 <http://localhost:3000>。
+
+生产构建：
+
+```bash
+npm run build
+npm start
+```
+
+## 技术栈
+
+Next.js 15、React 18、TypeScript、Tailwind CSS。
+
+## 许可证
+
+本项目使用 MIT 许可证，详见 [LICENSE](LICENSE)。
