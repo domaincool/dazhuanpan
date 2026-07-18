@@ -18,9 +18,14 @@ describe('quick scenario links', () => {
   it('renders each link with a text name and hidden decorative emoji', () => {
     const html = renderToStaticMarkup(<QuickScenarioLinks />);
 
+    expect(html).toContain('<nav aria-labelledby="quick-scenario-heading"');
+    expect(html).toMatch(/<h2[^>]*id="quick-scenario-heading"[^>]*>常用玩法<\/h2>/);
+
     for (const item of QUICK_SCENARIOS) {
       expect(html).toContain(`href="/wheel/${item.slug}"`);
       expect(html).toContain(`aria-label="${item.label}"`);
+      expect(html).toContain(`>${item.label}</span>`);
+      expect(html).toContain(`aria-hidden="true" class="text-2xl leading-none">${item.emoji}</span>`);
     }
     expect(html.match(/aria-hidden="true"/g)).toHaveLength(6);
   });

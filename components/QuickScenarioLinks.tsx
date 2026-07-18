@@ -5,7 +5,7 @@ export default function QuickScenarioLinks() {
   return (
     <nav aria-labelledby="quick-scenario-heading" className="w-full md:max-w-sm">
       <h2
-        className="mb-2 text-left text-xs font-bold text-[#76695F] dark:text-white/58"
+        className="mb-2 text-left text-xs font-bold text-[#76695F] dark:text-white/60"
         id="quick-scenario-heading"
       >
         常用玩法
@@ -14,7 +14,7 @@ export default function QuickScenarioLinks() {
         {QUICK_SCENARIOS.map((item) => (
           <Link
             aria-label={item.label}
-            className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-[#E8D9C8] bg-white/60 px-1 py-2 text-ink transition hover:border-flame hover:text-flame dark:border-white/12 dark:bg-white/5 dark:text-[#F5F5F5] dark:hover:border-[#FF8A5C] dark:hover:text-[#FF8A5C]"
+            className="flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-[#E8D9C8] bg-white/60 px-1 py-2 text-ink transition hover:border-flame hover:text-flame dark:border-white/10 dark:bg-white/5 dark:text-[#F5F5F5] dark:hover:border-[#FF8A5C] dark:hover:text-[#FF8A5C]"
             href={`/wheel/${item.slug}`}
             key={item.slug}
           >
