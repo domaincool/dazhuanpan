@@ -310,15 +310,15 @@ export default function WheelApp({
       className="wheel-tool min-h-dvh overflow-y-auto bg-cream px-4 py-[calc(1rem+env(safe-area-inset-top))] text-ink dark:bg-[#1a1a1a] dark:text-[#F5F5F5] sm:px-6 lg:px-8"
       ref={toolRef}
     >
-      <div className="mx-auto w-full max-w-5xl">
-        <header aria-label="大转盘" className="pb-5 text-center lg:pb-7">
+      <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-5xl flex-col">
+        <header aria-label="大转盘" className="pb-5 text-center lg:pb-6">
           <p className="text-4xl font-black tracking-normal md:text-5xl">大转盘</p>
           <p className="mt-2 text-sm font-bold text-flame dark:text-[#FF8A5C] md:text-base">
             随机好运，一键开启
           </p>
         </header>
-        <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-md flex-col gap-6 md:max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:items-center lg:gap-10">
-        <section className="flex flex-col items-center gap-5 lg:gap-7">
+        <div className="mx-auto flex w-full flex-1 flex-col gap-6 md:max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:items-center lg:gap-10">
+        <section className="flex flex-col items-center gap-5 lg:gap-5">
           <div
             aria-live="polite"
             className="flex min-h-[3rem] items-center text-center text-2xl font-extrabold text-flame transition-all duration-300 dark:text-[#FF8A5C] md:text-3xl"
