@@ -9,13 +9,20 @@ const state = {
 };
 
 describe('WheelApp', () => {
-  it('renders quick scenario links only when explicitly enabled', () => {
-    const enabledMarkup = renderToStaticMarkup(
-      <WheelApp initialState={state} showQuickScenarios />,
-    );
-    const disabledMarkup = renderToStaticMarkup(<WheelApp initialState={state} />);
+  it('renders the brand, wheel, quick links, and editor in order', () => {
+    const markup = renderToStaticMarkup(<WheelApp initialState={state} />);
 
-    expect(enabledMarkup).toContain('aria-labelledby="quick-scenario-heading"');
-    expect(disabledMarkup).not.toContain('aria-labelledby="quick-scenario-heading"');
+    expect(markup).toContain('aria-label="大转盘"');
+    expect(markup).toContain('>大转盘</p>');
+    expect(markup).toContain('>随机好运，一键开启</p>');
+    expect(markup.indexOf('aria-label="大转盘"')).toBeLessThan(
+      markup.indexOf('aria-label="随机选择大转盘"'),
+    );
+    expect(markup.indexOf('aria-labelledby="quick-scenario-heading"')).toBeGreaterThan(
+      markup.indexOf('aria-label="随机选择大转盘"'),
+    );
+    expect(markup.indexOf('aria-label="转盘标题"')).toBeGreaterThan(
+      markup.indexOf('aria-labelledby="quick-scenario-heading"'),
+    );
   });
 });

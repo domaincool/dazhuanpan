@@ -22,7 +22,6 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         isShared={Boolean(sharedState)}
         key={`custom:${rawShare ?? 'default'}`}
         scenarioSlug="custom"
-        showQuickScenarios
       />
       <ScenarioGrid />
     </main>

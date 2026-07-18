@@ -20,7 +20,6 @@ type WheelAppProps = {
   initialState: WheelState;
   scenarioSlug?: string;
   isShared?: boolean;
-  showQuickScenarios?: boolean;
 };
 
 function getResultText(title: string, option: string): string {
@@ -35,7 +34,6 @@ export default function WheelApp({
   initialState,
   scenarioSlug = 'custom',
   isShared = false,
-  showQuickScenarios = false,
 }: WheelAppProps) {
   const wheelRef = useRef<LuckyWheelHandle>(null);
   const toolRef = useRef<HTMLElement>(null);
@@ -312,19 +310,15 @@ export default function WheelApp({
       className="wheel-tool min-h-dvh overflow-y-auto bg-cream px-4 py-[calc(1rem+env(safe-area-inset-top))] text-ink dark:bg-[#1a1a1a] dark:text-[#F5F5F5] sm:px-6 lg:px-8"
       ref={toolRef}
     >
-      <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-md flex-col gap-6 md:max-w-2xl lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:items-center lg:gap-10">
+      <div className="mx-auto w-full max-w-5xl">
+        <header aria-label="大转盘" className="pb-5 text-center lg:pb-7">
+          <p className="text-4xl font-black tracking-normal md:text-5xl">大转盘</p>
+          <p className="mt-2 text-sm font-bold text-flame dark:text-[#FF8A5C] md:text-base">
+            随机好运，一键开启
+          </p>
+        </header>
+        <div className="mx-auto flex min-h-[calc(100dvh-2rem)] w-full max-w-md flex-col gap-6 md:max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:items-center lg:gap-10">
         <section className="flex flex-col items-center gap-5 lg:gap-7">
-          <div className="w-full text-center lg:hidden">
-            <input
-              aria-label="转盘标题"
-              className="w-full bg-transparent text-center text-4xl font-black tracking-normal outline-none transition focus:text-flame dark:focus:text-[#FF8A5C] md:text-5xl"
-              disabled={spinning}
-              maxLength={24}
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-            />
-          </div>
-
           <div
             aria-live="polite"
             className="flex min-h-[3rem] items-center text-center text-2xl font-extrabold text-flame transition-all duration-300 dark:text-[#FF8A5C] md:text-3xl"
@@ -366,11 +360,11 @@ export default function WheelApp({
               {spinning ? '命运抉择中...' : options.length < MIN_SPIN_OPTIONS ? '至少添加 2 个选项' : '开始旋转'}
             </button>
           )}
-          {showQuickScenarios ? <QuickScenarioLinks /> : null}
+          <QuickScenarioLinks />
         </section>
 
         <section className="flex flex-col gap-5 border-t border-[#E8D9C8] pt-5 dark:border-white/10 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-          <div className="hidden lg:block">
+          <div className="w-full">
             <input
               aria-label="转盘标题"
               className="w-full bg-transparent text-5xl font-black tracking-normal outline-none transition focus:text-flame dark:focus:text-[#FF8A5C]"
@@ -554,6 +548,7 @@ export default function WheelApp({
             </p>
           </div>
         </section>
+        </div>
       </div>
     </section>
   );
