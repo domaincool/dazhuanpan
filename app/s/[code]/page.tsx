@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
+import ShareReport from '@/components/ShareReport';
 import WheelApp from '@/components/WheelApp';
 import { findShareByCode } from '@/lib/share-store';
 
@@ -48,6 +49,7 @@ export default async function SharedWheelPage({ params }: PageProps) {
         key={`short:${code}`}
         scenarioSlug={share.scenarioSlug}
       />
+      <ShareReport code={code} />
     </main>
   );
 }

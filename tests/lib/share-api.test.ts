@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createShareResponse } from '../../app/api/shares/create-share-response';
+import { createReportResponse } from '../../app/api/shares/[code]/reports/create-report-response';
 
 function request(body: unknown): Request {
   return new Request('http://localhost/api/shares', {
@@ -58,5 +59,33 @@ describe('create share API', () => {
   it('returns 400 for malformed JSON', async () => {
     const malformed = new Request('http://localhost/api/shares', { method: 'POST', body: '{' });
     expect((await createShareResponse(malformed, vi.fn())).status).toBe(400);
+  });
+});
+
+describe('share report API', () => {
+  it('records a valid report', async () => {
+    const save = vi.fn().mockResolvedValue(true);
+    const response = await createReportResponse(
+      request({ reason: 'privacy', detail: '包含个人信息' }),
+      'AbCdEf123_',
+      save,
+    );
+
+    expect(response.status).toBe(200);
+    expect(save).toHaveBeenCalledWith('AbCdEf123_', 'privacy', '包含个人信息');
+  });
+
+  it('rejects invalid reasons and unavailable shares', async () => {
+    expect((await createReportResponse(
+      request({ reason: 'future', detail: '' }),
+      'AbCdEf123_',
+      vi.fn(),
+    )).status).toBe(400);
+
+    expect((await createReportResponse(
+      request({ reason: 'abuse', detail: '' }),
+      'AbCdEf123_',
+      vi.fn().mockResolvedValue(false),
+    )).status).toBe(404);
   });
 });

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import Link from 'next/link';
 import Script from 'next/script';
 import './globals.css';
 
@@ -40,6 +41,9 @@ export default function RootLayout({
     <html lang="zh-CN">
       <body>
         {children}
+        <footer className="site-footer">
+          <Link href="/privacy">隐私说明</Link>
+        </footer>
         {analyticsId ? (
           <>
             <Script
