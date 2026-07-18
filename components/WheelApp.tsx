@@ -25,7 +25,11 @@ function getResultText(title: string, option: string): string {
 
 function getShareUrl(state: WheelState): string {
   const url = new URL(window.location.href);
-  url.searchParams.set('d', encodeWheelState(state));
+  const encoded = encodeWheelState(state);
+
+  if (encoded) {
+    url.searchParams.set('d', encoded);
+  }
 
   return url.toString();
 }
@@ -39,15 +43,17 @@ export default function WheelApp({ initialState }: WheelAppProps) {
   const [spinning, setSpinning] = useState(false);
   const [toast, setToast] = useState('');
   const [lastResult, setLastResult] = useState('');
+  const mode = initialState.mode;
   const shareable = options.length <= MAX_SHARE_OPTIONS;
   const canSpin = options.length >= MIN_SPIN_OPTIONS && !spinning;
 
-  const wheelState = useMemo(
+  const wheelState = useMemo<WheelState>(
     () => ({
       title: sanitizeTitle(title),
       options,
+      mode,
     }),
-    [options, title],
+    [mode, options, title],
   );
 
   const resultText = result ? getResultText(title, result) : '';

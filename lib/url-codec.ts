@@ -1,5 +1,10 @@
-import { DEFAULT_WHEEL_STATE, MAX_OPTION_LENGTH, MAX_SHARE_OPTIONS } from './presets';
-import type { WheelState } from './wheel-state';
+import {
+  DEFAULT_WHEEL_STATE,
+  MAX_OPTION_LENGTH,
+  MAX_SHARE_OPTIONS,
+  MAX_WHEEL_OPTIONS,
+} from './presets';
+import type { WheelMode, WheelState } from './wheel-state';
 
 const DEFAULT_TITLE = DEFAULT_WHEEL_STATE.title;
 
@@ -42,7 +47,7 @@ export function normalizeOption(option: string): string {
   return option.trim().slice(0, MAX_OPTION_LENGTH);
 }
 
-export function sanitizeOptions(options: unknown, maxOptions = MAX_SHARE_OPTIONS): string[] {
+export function sanitizeOptions(options: unknown, maxOptions = MAX_WHEEL_OPTIONS): string[] {
   if (!Array.isArray(options)) {
     return [];
   }
@@ -82,15 +87,24 @@ export function sanitizeTitle(title: unknown): string {
   return clean || DEFAULT_TITLE;
 }
 
-export function encodeWheelState(state: WheelState): string {
-  const payload: WheelState = {
-    title: sanitizeTitle(state.title),
-    options: sanitizeOptions(state.options),
-  };
-  const json = JSON.stringify(payload);
-  const encoded = encodeURIComponent(json);
+export function sanitizeMode(value: unknown): WheelMode {
+  return value === 'remove' ? 'remove' : 'retain';
+}
 
-  return toBase64Url(toBase64(encoded));
+export function encodeWheelState(state: WheelState): string | null {
+  const options = sanitizeOptions(state.options, MAX_WHEEL_OPTIONS);
+
+  if (options.length !== state.options.length || options.length > MAX_SHARE_OPTIONS) {
+    return null;
+  }
+
+  const json = JSON.stringify({
+    title: sanitizeTitle(state.title),
+    options,
+    mode: sanitizeMode(state.mode),
+  });
+
+  return toBase64Url(toBase64(encodeURIComponent(json)));
 }
 
 export function decodeWheelState(value?: string | string[] | null): WheelState | null {
@@ -105,24 +119,26 @@ export function decodeWheelState(value?: string | string[] | null): WheelState |
     const parsed: unknown = JSON.parse(decoded);
 
     if (Array.isArray(parsed)) {
-      const options = sanitizeOptions(parsed);
+      const options = sanitizeOptions(parsed, MAX_SHARE_OPTIONS);
 
       return options.length >= 2
         ? {
             title: DEFAULT_TITLE,
             options,
+            mode: 'retain',
           }
         : null;
     }
 
     if (parsed && typeof parsed === 'object') {
       const candidate = parsed as Partial<WheelState>;
-      const options = sanitizeOptions(candidate.options);
+      const options = sanitizeOptions(candidate.options, MAX_SHARE_OPTIONS);
 
       return options.length >= 2
         ? {
             title: sanitizeTitle(candidate.title),
             options,
+            mode: sanitizeMode(candidate.mode),
           }
         : null;
     }
