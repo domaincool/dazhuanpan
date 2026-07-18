@@ -34,8 +34,8 @@ function polarToCartesian(angle: number, radius = RADIUS) {
   const radians = (angle * Math.PI) / 180;
 
   return {
-    x: CENTER + radius * Math.cos(radians),
-    y: CENTER + radius * Math.sin(radians),
+    x: Number((CENTER + radius * Math.cos(radians)).toFixed(6)),
+    y: Number((CENTER + radius * Math.sin(radians)).toFixed(6)),
   };
 }
 
