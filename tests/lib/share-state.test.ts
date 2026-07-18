@@ -48,7 +48,7 @@ describe('share state', () => {
   it('recognizes only exact clean scenario baselines', () => {
     expect(isScenarioBaseline({
       title: '吃什么转盘',
-      options: ['沙县小吃', '麦当劳', '轻食沙拉', '隆江猪脚饭', '麻辣烫', '自己煮'],
+      options: ['火锅', '烧烤', '麻辣烫', '汉堡炸鸡', '兰州拉面', '饺子馄饨', '轻食沙拉', '日料寿司', '自己做饭'],
       mode: 'retain',
     }, 'what-to-eat')).toBe(true);
 
