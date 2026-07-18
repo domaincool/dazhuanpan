@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint . --no-eslintrc --config .eslintrc.json",
     "test": "vitest run tests/lib",
-    "test:db": "vitest run tests/integration"
+    "test:db": "vitest run tests/integration",
+    "db:cleanup": "node scripts/cleanup-shares.mjs"
   },
   "dependencies": {
     "next": "^15.5.18",
