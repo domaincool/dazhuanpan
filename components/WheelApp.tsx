@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LuckyWheel, { type LuckyWheelHandle } from './LuckyWheel';
+import QuickScenarioLinks from './QuickScenarioLinks';
 import { trackWheelEvent } from '@/lib/analytics';
 import { initAudio, playDing, playTick } from '@/lib/audio';
 import {
@@ -19,6 +20,7 @@ type WheelAppProps = {
   initialState: WheelState;
   scenarioSlug?: string;
   isShared?: boolean;
+  showQuickScenarios?: boolean;
 };
 
 function getResultText(title: string, option: string): string {
@@ -33,6 +35,7 @@ export default function WheelApp({
   initialState,
   scenarioSlug = 'custom',
   isShared = false,
+  showQuickScenarios = false,
 }: WheelAppProps) {
   const wheelRef = useRef<LuckyWheelHandle>(null);
   const toolRef = useRef<HTMLElement>(null);
@@ -363,6 +366,7 @@ export default function WheelApp({
               {spinning ? '命运抉择中...' : options.length < MIN_SPIN_OPTIONS ? '至少添加 2 个选项' : '开始旋转'}
             </button>
           )}
+          {showQuickScenarios ? <QuickScenarioLinks /> : null}
         </section>
 
         <section className="flex flex-col gap-5 border-t border-[#E8D9C8] pt-5 dark:border-white/10 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
