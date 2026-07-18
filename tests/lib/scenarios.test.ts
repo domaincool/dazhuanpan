@@ -11,6 +11,20 @@ describe('scenario catalog', () => {
     expect(new Set(SCENARIOS.map((scenario) => scenario.slug)).size).toBe(9);
   });
 
+  it('uses the locked short scenario titles', () => {
+    expect(Object.fromEntries(SCENARIOS.map(({ slug, title }) => [slug, title]))).toEqual({
+      'what-to-eat': '吃什么',
+      'milk-tea': '喝什么奶茶',
+      'weekend-plan': '周末做什么',
+      'travel-destination': '去哪里旅行',
+      'movie-picker': '看什么电影',
+      'date-ideas': '约会做什么',
+      'truth-or-dare': '真心话大冒险',
+      icebreaker: '聚会破冰',
+      'random-picker': '随机点名',
+    });
+  });
+
   it('returns the meal scenario and rejects unknown slugs', () => {
     expect(getScenario('what-to-eat')?.mode).toBe('retain');
     expect(getScenario('missing')).toBeNull();
