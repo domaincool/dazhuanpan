@@ -124,7 +124,8 @@ CREATE INDEX wheel_share_reports_code_idx ON wheel_share_reports (share_code);
 - Web Share API 可用时分享标题、简短文案和短链接；
 - 不支持系统分享时复制短链接并提示“短链接已复制”；
 - 失败时提示“生成失败，请稍后重试”，不自动退回长链接；
-- 分享按钮附近固定显示“分享内容可能被搜索引擎公开收录，并保存 365 天”；
+- 分享按钮附近不显示公开收录提示，也不增加首次分享确认弹窗；
+- 全站页脚提供低干扰的“隐私说明”入口，隐私页说明短链公开、可能被搜索引擎收录并保存 365 天；
 - 分享页提供“举报”入口，使用最小表单提交原因；
 - 过期或下架页面不展示原始标题和选项。
 
@@ -134,7 +135,7 @@ CREATE INDEX wheel_share_reports_code_idx ON wheel_share_reports (share_code);
 
 短链不主动加入 sitemap，搜索引擎只通过用户公开发布的外部链接自然发现，避免数据库记录批量污染索引。过期、禁用和不存在页面返回 404，并使用 `noindex` 的错误页。
 
-公开索引意味着转盘标题可能出现在搜索结果中。创建分享前必须展示公开收录提示；服务端执行基础个人信息模式拦截，但不承诺识别所有敏感信息。产品不得暗示短链接是私密或不可猜测的存储空间。
+公开索引意味着转盘标题可能出现在搜索结果中。分享流程不增加常驻提示或确认步骤，公开性和保存期限改由全站页脚的隐私说明明确披露；服务端执行基础个人信息模式拦截，但不承诺识别所有敏感信息。产品不得在其他文案中暗示短链接是私密或不可猜测的存储空间。
 
 ## 安全与运维
 
@@ -157,6 +158,8 @@ CREATE INDEX wheel_share_reports_code_idx ON wheel_share_reports (share_code);
 - `app/api/shares/[code]/reports/route.ts`：举报接口；
 - `app/s/[code]/page.tsx`：分享页与 metadata；
 - `app/s/[code]/not-found.tsx`：过期、禁用和不存在状态；
+- `app/privacy/page.tsx`：公开分享、搜索收录、保存期限和举报规则；
+- `app/layout.tsx`：在全站页脚提供“隐私说明”链接；
 - `components/WheelApp.tsx`：调用短链接口、Web Share/复制降级，不直接访问数据库；
 - `db/migrations/001_create_wheel_shares.sql`：可重复审阅的建表迁移。
 
@@ -180,7 +183,7 @@ CREATE INDEX wheel_share_reports_code_idx ON wheel_share_reports (share_code);
 - 在短链页编辑、转动和重置不改变 URL；
 - Web Share 可用时调用系统面板，不可用时复制；
 - 旧长链接可打开并可重新生成短链；
-- 隐私提示、举报入口、公开 canonical 和 robots metadata 正确；
+- 隐私说明入口、举报入口、公开 canonical 和 robots metadata 正确；
 - 过期、禁用和未知短码不泄露内容；
 - PostgreSQL 停止时现有转盘仍可编辑和转动，仅短链创建/读取失败。
 
