@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import LuckyWheel, { type LuckyWheelHandle } from './LuckyWheel';
+import { trackWheelEvent } from '@/lib/analytics';
 import { initAudio, playDing, playTick } from '@/lib/audio';
 import {
   MAX_OPTION_LENGTH,
@@ -40,10 +41,15 @@ function getShareUrl(state: WheelState): string | null {
   return url.toString();
 }
 
-export default function WheelApp({ initialState }: WheelAppProps) {
+export default function WheelApp({
+  initialState,
+  scenarioSlug = 'custom',
+  isShared = false,
+}: WheelAppProps) {
   const wheelRef = useRef<LuckyWheelHandle>(null);
   const toolRef = useRef<HTMLElement>(null);
   const baselineRef = useRef(initialState);
+  const sharedSpinTrackedRef = useRef(false);
   const [title, setTitle] = useState(initialState.title);
   const [options, setOptions] = useState(initialState.options);
   const [mode, setMode] = useState(initialState.mode);
@@ -116,8 +122,19 @@ export default function WheelApp({ initialState }: WheelAppProps) {
     if (selected) {
       setResult(selected);
       setLastResult(selected);
+
+      trackWheelEvent('wheel_spin', {
+        scenario_slug: scenarioSlug,
+        mode,
+        option_count: options.length,
+      });
+
+      if (isShared && !sharedSpinTrackedRef.current) {
+        trackWheelEvent('shared_wheel_spin', { scenario_slug: scenarioSlug, mode });
+        sharedSpinTrackedRef.current = true;
+      }
     }
-  }, [canSpin]);
+  }, [canSpin, isShared, mode, options.length, scenarioSlug]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -188,7 +205,13 @@ export default function WheelApp({ initialState }: WheelAppProps) {
 
     setOptions([...options, option]);
     setInput('');
-  }, [input, options, showToast, spinning]);
+    trackWheelEvent('wheel_edit', {
+      scenario_slug: scenarioSlug,
+      mode,
+      option_count: options.length + 1,
+      edit_method: 'single',
+    });
+  }, [input, mode, options, scenarioSlug, showToast, spinning]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -207,6 +230,12 @@ export default function WheelApp({ initialState }: WheelAppProps) {
     setResult('');
     setLastResult('');
     setBatchOpen(false);
+    trackWheelEvent('wheel_edit', {
+      scenario_slug: scenarioSlug,
+      mode,
+      option_count: nextOptions.length,
+      edit_method: 'batch',
+    });
   };
 
   const removeOption = (option: string) => {
@@ -229,6 +258,11 @@ export default function WheelApp({ initialState }: WheelAppProps) {
     setOptions(nextOptions);
     setResult('');
     setLastResult('');
+    trackWheelEvent('remove_and_continue', {
+      scenario_slug: scenarioSlug,
+      mode,
+      remaining_count: nextOptions.length,
+    });
   };
 
   const changeMode = (nextMode: WheelState['mode']) => {
@@ -256,6 +290,11 @@ export default function WheelApp({ initialState }: WheelAppProps) {
     try {
       await navigator.clipboard.writeText(url);
       showToast('已复制');
+      trackWheelEvent('wheel_share', {
+        scenario_slug: scenarioSlug,
+        mode,
+        option_count: options.length,
+      });
     } catch {
       showToast('复制失败，请手动复制地址栏链接');
     }

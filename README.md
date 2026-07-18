@@ -30,6 +30,16 @@ npm start
 
 Next.js 15、React 18、TypeScript、Tailwind CSS。
 
+## 可选数据测量
+
+生产环境可配置 GA4 测量 ID：
+
+```text
+NEXT_PUBLIC_GA_ID=G-XXXXXXXXXX
+```
+
+不配置时所有转盘功能正常，只是不发送 GA4 事件。上线后在 Google Search Console 验证 `https://dazhuanpan.com`，并提交 `/sitemap.xml`。
+
 ## 许可证
 
 本项目使用 MIT 许可证，详见 [LICENSE](LICENSE)。
