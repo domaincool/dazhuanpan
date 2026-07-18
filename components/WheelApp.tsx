@@ -262,7 +262,7 @@ export default function WheelApp({ initialState }: WheelAppProps) {
   };
 
   return (
-    <main
+    <section
       className="wheel-tool min-h-dvh overflow-y-auto bg-cream px-4 py-[calc(1rem+env(safe-area-inset-top))] text-ink dark:bg-[#1a1a1a] dark:text-[#F5F5F5] sm:px-6 lg:px-8"
       ref={toolRef}
     >
@@ -508,6 +508,6 @@ export default function WheelApp({ initialState }: WheelAppProps) {
           </div>
         </section>
       </div>
-    </main>
+    </section>
   );
 }
