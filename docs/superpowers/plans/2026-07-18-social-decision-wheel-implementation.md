@@ -52,13 +52,12 @@
 | `icebreaker` | `remove` | 两个真相一个谎言、30 秒自我介绍、说出最近的快乐事、推荐一首歌、猜一个童年爱好、分享一张手机里的照片故事 |
 | `random-picker` | `remove` | 同学 1、同学 2、同学 3、同学 4、同学 5、同学 6 |
 
-## Task 1: 建立测试入口与状态类型
+## Task 1: 建立测试入口与会话纯函数
 
 **Files:**
 - Modify: `package.json`
 - Modify: `package-lock.json`
-- Modify: `lib/wheel-state.ts`
-- Modify: `lib/presets.ts`
+- Create: `lib/wheel-session.ts`
 - Create: `tests/lib/wheel-session.test.ts`
 
 - [ ] **Step 1: 添加 Vitest 开发依赖与测试脚本**
@@ -83,7 +82,7 @@ npm install --save-dev vitest
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { getTerminalOption, removeSelectedOption } from '@/lib/wheel-session';
+import { getTerminalOption, removeSelectedOption } from '../../lib/wheel-session';
 
 describe('wheel session', () => {
   it('removes only the selected option when continuing', () => {
@@ -105,25 +104,9 @@ Run:
 npm test -- tests/lib/wheel-session.test.ts
 ```
 
-Expected: FAIL，提示找不到 `@/lib/wheel-session`。
+Expected: FAIL，提示找不到 `../../lib/wheel-session`。
 
-- [ ] **Step 4: 定义模式、状态与数量限制**
-
-将 `lib/wheel-state.ts` 改为：
-
-```ts
-export const WHEEL_MODES = ['retain', 'remove'] as const;
-
-export type WheelMode = (typeof WHEEL_MODES)[number];
-
-export type WheelState = {
-  title: string;
-  options: string[];
-  mode: WheelMode;
-};
-```
-
-在 `lib/presets.ts` 中保留 `MAX_SHARE_OPTIONS = 15`，新增 `MAX_WHEEL_OPTIONS = 30`，并让首页默认状态包含 `mode: 'retain'`。
+- [ ] **Step 4: 实现会话纯函数**
 
 创建 `lib/wheel-session.ts`：
 
@@ -147,17 +130,20 @@ npm test -- tests/lib/wheel-session.test.ts
 
 Expected: PASS，2 tests passed。
 
-- [ ] **Step 6: 提交状态基础**
+- [ ] **Step 6: 提交测试入口和会话函数**
 
 ```powershell
-git add package.json package-lock.json lib/wheel-state.ts lib/presets.ts lib/wheel-session.ts tests/lib/wheel-session.test.ts
-git commit -m "feat: add wheel state and session helpers"
+git add package.json package-lock.json lib/wheel-session.ts tests/lib/wheel-session.test.ts
+git commit -m "test: add wheel session coverage"
 ```
 
 ## Task 2: 加固分享编码与旧链接兼容
 
 **Files:**
+- Modify: `lib/wheel-state.ts`
+- Modify: `lib/presets.ts`
 - Modify: `lib/url-codec.ts`
+- Modify: `components/WheelApp.tsx`
 - Create: `tests/lib/url-codec.test.ts`
 
 - [ ] **Step 1: 写入会失败的编码测试**
@@ -166,7 +152,7 @@ git commit -m "feat: add wheel state and session helpers"
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { decodeWheelState, encodeWheelState } from '@/lib/url-codec';
+import { decodeWheelState, encodeWheelState } from '../../lib/url-codec';
 
 function encodeLegacy(value: unknown): string {
   return Buffer.from(encodeURIComponent(JSON.stringify(value)), 'binary').toString('base64url');
@@ -192,6 +178,12 @@ describe('wheel URL codec', () => {
     expect(decodeWheelState(encoded)).toEqual({ title: '点名', options: ['甲', '乙'], mode: 'remove' });
   });
 
+  it('defaults unknown modes to retain', () => {
+    const state = decodeWheelState(encodeLegacy({ title: '未知模式', options: ['甲', '乙'], mode: 'future' }));
+
+    expect(state?.mode).toBe('retain');
+  });
+
   it('refuses to encode more than fifteen share options', () => {
     const options = Array.from({ length: 16 }, (_, index) => `选项 ${index}`);
 
@@ -210,7 +202,23 @@ npm test -- tests/lib/url-codec.test.ts
 
 Expected: FAIL，`WheelState` 尚未携带模式且编码器尚未返回 `null`。
 
-- [ ] **Step 3: 以最小变更实现状态清洗与编码**
+- [ ] **Step 3: 在同一任务中完成状态类型、预设和编码迁移**
+
+将 `lib/wheel-state.ts` 改为：
+
+```ts
+export const WHEEL_MODES = ['retain', 'remove'] as const;
+
+export type WheelMode = (typeof WHEEL_MODES)[number];
+
+export type WheelState = {
+  title: string;
+  options: string[];
+  mode: WheelMode;
+};
+```
+
+在 `lib/presets.ts` 中保留 `MAX_SHARE_OPTIONS = 15`，新增 `MAX_WHEEL_OPTIONS = 30`，并让 `DEFAULT_WHEEL_STATE` 包含 `mode: 'retain'`。删除没有调用方且会被场景目录取代的 `PRESETS` 导出，避免保留第二套预设来源。
 
 在 `lib/url-codec.ts` 中：
 
@@ -238,6 +246,19 @@ export function encodeWheelState(state: WheelState): string | null {
 
 让 `sanitizeOptions` 默认使用 `MAX_WHEEL_OPTIONS`，而 `decodeWheelState` 始终以 `MAX_SHARE_OPTIONS` 清洗外部 URL。数组和对象分支都返回 `mode: 'retain'` 或 `sanitizeMode(candidate.mode)`；少于两项仍返回 `null`。
 
+为了让本任务结束时项目仍可构建，在 `components/WheelApp.tsx` 中先加入最小兼容：
+
+```ts
+const mode = initialState.mode;
+
+const wheelState = useMemo<WheelState>(
+  () => ({ title: sanitizeTitle(title), options, mode }),
+  [mode, options, title],
+);
+```
+
+本任务只让现有分享状态携带模式，不增加模式 UI；Task 4 再把 `mode` 改成可重置的本地状态并实现对应操作。
+
 - [ ] **Step 4: 运行编码与状态测试**
 
 Run:
@@ -246,12 +267,22 @@ Run:
 npm test -- tests/lib/url-codec.test.ts tests/lib/wheel-session.test.ts
 ```
 
-Expected: PASS，6 tests passed。
+Expected: PASS，7 tests passed。
 
-- [ ] **Step 5: 提交编码契约**
+- [ ] **Step 5: 确认类型迁移后仍可生产构建**
+
+Run:
 
 ```powershell
-git add lib/url-codec.ts tests/lib/url-codec.test.ts
+npm run build
+```
+
+Expected: build succeeds，不出现缺少 `mode` 的 TypeScript 错误。
+
+- [ ] **Step 6: 提交编码契约**
+
+```powershell
+git add lib/wheel-state.ts lib/presets.ts lib/url-codec.ts components/WheelApp.tsx tests/lib/url-codec.test.ts
 git commit -m "feat: encode wheel mode in shared links"
 ```
 
@@ -267,7 +298,7 @@ git commit -m "feat: encode wheel mode in shared links"
 
 ```ts
 import { describe, expect, it } from 'vitest';
-import { getScenario, SCENARIOS } from '@/lib/scenarios';
+import { getScenario, SCENARIOS } from '../../lib/scenarios';
 
 describe('scenario catalog', () => {
   it('publishes exactly nine unique scenario slugs', () => {
@@ -286,6 +317,9 @@ describe('scenario catalog', () => {
       expect(scenario.description.length).toBeGreaterThanOrEqual(60);
       expect(scenario.faqs).toHaveLength(3);
       expect(scenario.relatedSlugs.length).toBeGreaterThanOrEqual(2);
+      for (const relatedSlug of scenario.relatedSlugs) {
+        expect(getScenario(relatedSlug)).not.toBeNull();
+      }
     }
   });
 });
@@ -299,7 +333,7 @@ Run:
 npm test -- tests/lib/scenarios.test.ts
 ```
 
-Expected: FAIL，提示找不到 `@/lib/scenarios`。
+Expected: FAIL，提示找不到 `../../lib/scenarios`。
 
 - [ ] **Step 3: 创建场景配置目录**
 
@@ -482,10 +516,11 @@ git commit -m "feat: add social decision wheel scenarios"
 type WheelAppProps = {
   initialState: WheelState;
   scenarioSlug?: string;
+  isShared?: boolean;
 };
 ```
 
-使用 `const baselineRef = useRef(initialState);` 保存打开页面时的重置基线。保持 `title`、`options`、`mode`、`result`、`lastResult`、`spinning` 和 `toast` 为组件本地状态；不要为此增加全局 store。
+使用 `const baselineRef = useRef(initialState);` 保存打开页面时的重置基线。调用方必须通过包含 slug 和原始 `d` 参数的 React `key` 在场景或分享状态变化时重建组件。保持 `title`、`options`、`mode`、`result`、`lastResult`、`spinning` 和 `toast` 为组件本地状态；不要为此增加全局 store。
 
 - [ ] **Step 2: 实现批量编辑和 30 项限制**
 
@@ -514,15 +549,15 @@ const continueWithoutRepeat = () => {
   if (!result) return;
 
   const nextOptions = removeSelectedOption(options, result);
-  const terminal = getTerminalOption(nextOptions);
-
   setOptions(nextOptions);
-  setResult(terminal ?? '');
+  setResult('');
   setLastResult('');
 };
+
+const terminalOption = mode === 'remove' ? getTerminalOption(options) : null;
 ```
 
-`retain` 模式只显示“确认”和“再转一次”；`remove` 模式显示“确认”和“移除并继续”。当 `getTerminalOption(options)` 有值时，不调用 `LuckyWheel.spin`，结果区显示“最后一个：{option}”和“重新开始”。重新开始使用 `baselineRef.current` 恢复 title、options 和 mode。
+`retain` 模式只显示“确认”和“再转一次”；`remove` 模式显示“确认”和“移除并继续”。`terminalOption` 非空时必须使 `canSpin` 为 false，忽略快捷键转动，并单独渲染“最后一个：{terminalOption}”和“重新开始”，不能把终局值传给普通 `getResultText`。重新开始使用 `baselineRef.current` 恢复 title、options 和 mode。
 
 - [ ] **Step 4: 实现分享状态和重置**
 
@@ -551,7 +586,21 @@ const toggleFullscreen = async () => {
 };
 ```
 
-添加一个 `useEffect` 注册 `keydown`。当事件目标为 `INPUT`、`TEXTAREA` 或 `contentEditable` 时直接返回；否则 `Space` 调用 `spin()`，`R` 调用 reset，`F` 调用 `toggleFullscreen()`，`E` 打开批量编辑。监听器清理函数必须调用 `removeEventListener`。
+添加一个 `useEffect` 注册 `keydown`，处理器使用以下前置保护：
+
+```ts
+if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+
+const target = event.target as HTMLElement | null;
+if (target?.matches('input, textarea, [contenteditable="true"]')) return;
+
+if (event.code === 'Space') {
+  event.preventDefault();
+  void spin();
+}
+```
+
+无修饰键的 `R` 调用 reset，`F` 调用 `toggleFullscreen()`，`E` 打开批量编辑。监听器清理函数必须调用 `removeEventListener`，`Ctrl+R`、`Cmd+R` 等浏览器快捷键不得触发转盘操作。
 
 - [ ] **Step 6: 保持可访问性与布局稳定**
 
@@ -571,7 +620,7 @@ npm run dev
 2. 批量编辑 1 项时提示至少 2 项；输入重复项和空行后得到唯一选项。
 3. `retain` 模式“再转一次”不立即重复上次结果。
 4. `remove` 模式在点击“移除并继续”前不改变候选项；剩 1 项时显示终局并可重新开始。
-5. 输入框聚焦时按 Space、R、F、E 不触发快捷键；非输入状态下四个快捷键有效。
+5. 输入框聚焦时按 Space、R、F、E 不触发快捷键；非输入状态下四个快捷键有效；`Ctrl+R` 或 `Cmd+R` 只执行浏览器刷新，不重置转盘。
 6. 16 项时地址栏不含 `d` 参数，分享按钮禁用。
 
 - [ ] **Step 8: 提交交互升级**
@@ -637,11 +686,18 @@ import { decodeWheelState } from '@/lib/url-codec';
 
 export default async function HomePage({ searchParams }: HomePageProps) {
   const params = await searchParams;
-  const initialState = decodeWheelState(params?.d) ?? DEFAULT_WHEEL_STATE;
+  const rawShare = Array.isArray(params?.d) ? params.d[0] : params?.d;
+  const sharedState = decodeWheelState(rawShare);
+  const initialState = sharedState ?? DEFAULT_WHEEL_STATE;
 
   return (
     <main>
-      <WheelApp initialState={initialState} scenarioSlug="custom" />
+      <WheelApp
+        initialState={initialState}
+        isShared={Boolean(sharedState)}
+        key={`custom:${rawShare ?? 'default'}`}
+        scenarioSlug="custom"
+      />
       <ScenarioGrid />
     </main>
   );
@@ -656,6 +712,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
 ```tsx
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import WheelApp from '@/components/WheelApp';
 import { getScenario, SCENARIOS, toWheelState } from '@/lib/scenarios';
@@ -689,17 +746,32 @@ export default async function ScenarioPage({ params, searchParams }: PageProps) 
   if (!scenario) notFound();
 
   const query = await searchParams;
-  const initialState = decodeWheelState(query?.d) ?? toWheelState(scenario);
+  const rawShare = Array.isArray(query?.d) ? query.d[0] : query?.d;
+  const sharedState = decodeWheelState(rawShare);
+  const initialState = sharedState ?? toWheelState(scenario);
 
   return (
     <main>
       <h1 className="sr-only">{scenario.title}</h1>
-      <WheelApp initialState={initialState} scenarioSlug={scenario.slug} />
+      <WheelApp
+        initialState={initialState}
+        isShared={Boolean(sharedState)}
+        key={`${scenario.slug}:${rawShare ?? 'default'}`}
+        scenarioSlug={scenario.slug}
+      />
       <section aria-label={`${scenario.title}说明`}>
         <p>{scenario.description}</p>
         <h2>常见问题</h2>
         {scenario.faqs.map((faq) => <details key={faq.question}><summary>{faq.question}</summary><p>{faq.answer}</p></details>)}
       </section>
+      <nav aria-labelledby="related-scenarios-heading">
+        <h2 id="related-scenarios-heading">相关转盘玩法</h2>
+        {scenario.relatedSlugs.map((relatedSlug) => {
+          const related = getScenario(relatedSlug);
+          return related ? <Link href={`/wheel/${related.slug}`} key={related.slug}>{related.title}</Link> : null;
+        })}
+        <Link href="/">自定义转盘</Link>
+      </nav>
     </main>
   );
 }
@@ -763,11 +835,29 @@ export function trackWheelEvent(name: WheelEventName, params: WheelEventParams):
 }
 ```
 
-从 `WheelApp` 调用它时只传 `scenario_slug`、`mode`、`option_count`、`edit_method` 和 `remaining_count`，绝不传标题、选项文字或分享 URL。分享页仅在本次页面生命周期的第一次成功转动时发送 `shared_wheel_spin`。
+从 `WheelApp` 调用它时只传 `scenario_slug`、`mode`、`option_count`、`edit_method` 和 `remaining_count`，绝不传标题、选项文字或分享 URL。使用以下 ref 保证分享页只在本次页面生命周期的第一次成功转动时发送 `shared_wheel_spin`：
+
+```ts
+const sharedSpinTrackedRef = useRef(false);
+
+if (selected && isShared && !sharedSpinTrackedRef.current) {
+  trackWheelEvent('shared_wheel_spin', { scenario_slug: scenarioSlug ?? 'custom', mode });
+  sharedSpinTrackedRef.current = true;
+}
+```
+
+`wheel_edit` 只在单项添加成功或批量保存成功后发送，不在每次输入按键时发送。
 
 - [ ] **Step 2: 在 layout 中按环境变量加载 GA4**
 
-在 `app/layout.tsx` 中使用 `next/script`，仅在 `NEXT_PUBLIC_GA_ID` 存在时渲染以下两个脚本：
+在 `app/layout.tsx` 中使用 `next/script`，先将测量 ID 限定到生产环境：
+
+```ts
+const analyticsId =
+  process.env.NODE_ENV === 'production' ? process.env.NEXT_PUBLIC_GA_ID : undefined;
+```
+
+仅在 `analyticsId` 存在时渲染以下两个脚本：
 
 ```tsx
 <Script src={`https://www.googletagmanager.com/gtag/js?id=${analyticsId}`} strategy="afterInteractive" />
@@ -776,7 +866,7 @@ export function trackWheelEvent(name: WheelEventName, params: WheelEventParams):
 </Script>
 ```
 
-保留现有 `metadataBase` 和默认 metadata，并给首页默认 metadata 添加 `alternates: { canonical: '/' }`。没有环境变量时页面 HTML 不应包含 GA4 脚本。
+保留现有 `metadataBase` 和默认 metadata，并给首页默认 metadata 添加 `alternates: { canonical: '/' }`。开发环境即使设置了测量 ID 也不得加载 GA4；生产环境没有测量 ID 时页面 HTML 同样不包含 GA4 脚本。
 
 - [ ] **Step 3: 创建 sitemap 和 robots**
 
