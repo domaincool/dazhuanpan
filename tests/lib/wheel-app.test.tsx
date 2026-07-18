@@ -19,7 +19,7 @@ describe('WheelApp', () => {
     const markup = renderToStaticMarkup(<WheelApp initialState={state} />);
 
     expect(markup).toContain('aria-label="大转盘"');
-    expect(markup).toContain('class="pb-5 text-center lg:pb-6"');
+    expect(markup).toContain('class="pb-5 text-center lg:pb-5"');
     expect(markup).toContain('>大转盘</p>');
     expect(markup).toContain('>随机好运，一键开启</p>');
     expect(markup.indexOf('aria-label="大转盘"')).toBeLessThan(
@@ -53,5 +53,6 @@ describe('WheelApp', () => {
     expect(markup).toContain(
       'class="mx-auto flex w-full flex-1 flex-col gap-6 md:max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.08fr)_minmax(22rem,0.92fr)] lg:items-center lg:gap-10"',
     );
+    expect(markup).toContain('class="flex flex-col items-center gap-5 lg:gap-4"');
   });
 });
