@@ -132,6 +132,15 @@ export const SCENARIOS: WheelScenario[] = [
   },
 ];
 
+export const QUICK_SCENARIOS = [
+  { slug: 'what-to-eat', label: '吃什么', emoji: '🍜' },
+  { slug: 'milk-tea', label: '奶茶', emoji: '🧋' },
+  { slug: 'weekend-plan', label: '周末', emoji: '🎡' },
+  { slug: 'travel-destination', label: '旅行', emoji: '✈️' },
+  { slug: 'movie-picker', label: '电影', emoji: '🎬' },
+  { slug: 'random-picker', label: '点名', emoji: '🎯' },
+] as const;
+
 export function getScenario(slug: string): WheelScenario | null {
   return SCENARIOS.find((scenario) => scenario.slug === slug) ?? null;
 }
