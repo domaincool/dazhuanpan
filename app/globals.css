@@ -250,3 +250,21 @@ button {
     color: rgb(255 255 255 / 68%);
   }
 }
+.share-unavailable {
+  display: grid;
+  min-height: 100dvh;
+  place-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.share-unavailable h1,
+.share-unavailable p {
+  margin: 0;
+}
+
+.share-unavailable a {
+  color: #ff6b35;
+  font-weight: 700;
+}
