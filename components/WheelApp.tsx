@@ -10,8 +10,9 @@ import {
   MAX_WHEEL_OPTIONS,
   MIN_SPIN_OPTIONS,
 } from '@/lib/presets';
+import { isScenarioBaseline } from '@/lib/share-state';
 import { getTerminalOption, removeSelectedOption } from '@/lib/wheel-session';
-import { encodeWheelState, normalizeOption, sanitizeOptions, sanitizeTitle } from '@/lib/url-codec';
+import { normalizeOption, sanitizeOptions, sanitizeTitle } from '@/lib/url-codec';
 import type { WheelState } from '@/lib/wheel-state';
 
 type WheelAppProps = {
@@ -26,19 +27,6 @@ function getResultText(title: string, option: string): string {
   }
 
   return `就选它：${option}`;
-}
-
-function getShareUrl(state: WheelState): string | null {
-  const encoded = encodeWheelState(state);
-
-  if (!encoded) {
-    return null;
-  }
-
-  const url = new URL(window.location.href);
-  url.searchParams.set('d', encoded);
-
-  return url.toString();
 }
 
 export default function WheelApp({
@@ -60,7 +48,8 @@ export default function WheelApp({
   const [spinning, setSpinning] = useState(false);
   const [toast, setToast] = useState('');
   const [lastResult, setLastResult] = useState('');
-  const shareable = options.length <= MAX_SHARE_OPTIONS;
+  const [sharing, setSharing] = useState(false);
+  const shareable = options.length >= MIN_SPIN_OPTIONS && options.length <= MAX_SHARE_OPTIONS;
   const terminalOption = mode === 'remove' ? getTerminalOption(options) : null;
   const canSpin = options.length >= MIN_SPIN_OPTIONS && !spinning && !terminalOption;
 
@@ -135,25 +124,6 @@ export default function WheelApp({
       }
     }
   }, [canSpin, isShared, mode, options.length, scenarioSlug]);
-
-  useEffect(() => {
-    const url = new URL(window.location.href);
-
-    if (!shareable) {
-      if (url.searchParams.has('d')) {
-        url.searchParams.delete('d');
-        window.history.replaceState(null, '', url.toString());
-      }
-      return;
-    }
-
-    const encoded = encodeWheelState(wheelState);
-
-    if (encoded) {
-      url.searchParams.set('d', encoded);
-      window.history.replaceState(null, '', url.toString());
-    }
-  }, [shareable, wheelState]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -275,28 +245,62 @@ export default function WheelApp({
     setLastResult('');
   };
 
-  const copyShareUrl = async () => {
-    if (!shareable || spinning) {
-      return;
+  const deliverShare = async (url: string) => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: wheelState.title,
+          text: '打开这个随机转盘，一起做出选择。',
+          url,
+        });
+        return true;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return false;
+      }
     }
 
-    const url = getShareUrl(wheelState);
+    await navigator.clipboard.writeText(url);
+    showToast('短链接已复制');
+    return true;
+  };
 
-    if (!url) {
-      showToast('当前选项无法分享');
-      return;
-    }
+  const shareWheel = async () => {
+    if (!shareable || spinning || sharing) return;
 
+    setSharing(true);
     try {
-      await navigator.clipboard.writeText(url);
-      showToast('已复制');
-      trackWheelEvent('wheel_share', {
-        scenario_slug: scenarioSlug,
-        mode,
-        option_count: options.length,
-      });
+      let url: string;
+
+      if (isScenarioBaseline(wheelState, scenarioSlug)) {
+        url = new URL(`/wheel/${scenarioSlug}`, window.location.origin).toString();
+      } else {
+        const response = await fetch('/api/shares', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ scenarioSlug, state: wheelState }),
+        });
+        const body: unknown = await response.json();
+        if (!response.ok
+          || !body
+          || typeof body !== 'object'
+          || !('path' in body)
+          || typeof body.path !== 'string') {
+          throw new Error('share request failed');
+        }
+        url = new URL(body.path, window.location.origin).toString();
+      }
+
+      if (await deliverShare(url)) {
+        trackWheelEvent('wheel_share', {
+          scenario_slug: scenarioSlug,
+          mode,
+          option_count: options.length,
+        });
+      }
     } catch {
-      showToast('复制失败，请手动复制地址栏链接');
+      showToast('生成失败，请稍后重试');
+    } finally {
+      setSharing(false);
     }
   };
 
@@ -535,11 +539,11 @@ export default function WheelApp({
           <div className="space-y-2">
             <button
               className="min-h-11 w-full rounded-full bg-[#2F2A26] px-5 font-bold text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-[#D8CEC2] disabled:text-[#8A8178] dark:bg-white dark:text-[#1a1a1a] dark:disabled:bg-[#3a3a3a] dark:disabled:text-[#8d8d8d]"
-              disabled={!shareable || spinning}
+              disabled={!shareable || spinning || sharing}
               type="button"
-              onClick={() => void copyShareUrl()}
+              onClick={() => void shareWheel()}
             >
-              {shareable ? '复制链接分享' : '选项过多，无法分享'}
+              {sharing ? '生成中...' : shareable ? '分享转盘' : '选项过多，无法分享'}
             </button>
             <p className="min-h-6 text-center text-sm font-medium text-flame dark:text-[#FF8A5C]" role="status">
               {toast}
