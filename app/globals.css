@@ -23,7 +23,8 @@ body {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
 }
 
@@ -45,6 +46,11 @@ button {
 
 .animate-result-pop {
   animation: result-pop 280ms ease-out both;
+}
+
+.wheel-tool:fullscreen {
+  min-height: 100dvh;
+  overflow-y: auto;
 }
 
 @media (prefers-color-scheme: dark) {
